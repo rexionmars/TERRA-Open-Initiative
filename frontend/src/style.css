@@ -1,0 +1,104 @@
+:root {
+  color-scheme: dark;
+
+  /*
+    The TERRA dark palette, copied from the application's design system
+    (TERRA Earth Observation, frontend/src/index.css and docs/DESIGN.md).
+    Channels live on --p-* so a surface can take an alpha without a second
+    token. The launcher adds only the destructive and warning values the
+    applications already use.
+  */
+  --p-sunk: 14 14 14;
+  --p-ink: 20 20 20;
+  --p-control: 27 27 27;
+  --p-surface: 33 33 33;
+  --p-head: 39 39 39;
+  --p-raised: 50 50 50;
+  --p-line: 85 85 85;
+  --p-line-strong: 133 133 133;
+  --p-muted: 155 155 155;
+  --p-text: 217 211 209;
+  --p-accent: 252 111 32;
+  --p-accent-quiet: 255 116 40;
+  --p-accent-dim: 74 33 13;
+  --p-danger: 159 43 58;
+  --p-danger-quiet: 248 152 158;
+  --p-warning: 240 207 76;
+
+  --font-display: "Exo 2", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 5px;
+  --radius-md: 9px;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  background-color: rgb(var(--p-ink));
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: rgb(var(--p-ink));
+  color: rgb(var(--p-text));
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-optical-sizing: auto;
+  line-height: 1.5;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(var(--p-accent) / 0.35);
+  color: rgb(var(--p-text));
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgb(var(--p-line) / 0.55);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--p-line-strong) / 0.65);
+  background-clip: content-box;
+}

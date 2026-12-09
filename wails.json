@@ -1,0 +1,20 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "TERRA Launcher",
+  "outputfilename": "TERRA-Launcher",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "rexionmars",
+    "email": "opensource.leonardi@gmail.com"
+  },
+  "info": {
+    "companyName": "TERRA Open Initiative",
+    "productName": "TERRA Launcher",
+    "productVersion": "0.1.0",
+    "copyright": "TERRA contributors",
+    "comments": "Opens the TERRA desktop applications and checks their latest GitHub releases."
+  }
+}
