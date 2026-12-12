@@ -22,6 +22,7 @@ import {
   UserPlusIcon,
 } from "./TerraIcons";
 import ActivityCalendar from "./ActivityCalendar";
+import { EarthdataTokenCard } from "./EarthdataTokenCard";
 import defaultCover from "./assets/profile-cerrado.webp";
 
 type AccountInfo = main.AccountInfo;
@@ -520,6 +521,7 @@ export default function ProfilePage({
         <div key={account.id}>
           <ProfileBanner {...{ account, busy, feedback, perform }} />
           <ActivityCalendar accountId={account.id} appNames={appNames} />
+          <EarthdataTokenCard accountId={account.id} />
         </div>
       ) : (
         <AuthForm {...{ busy, feedback, perform }} />

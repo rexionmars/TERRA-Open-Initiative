@@ -4,6 +4,10 @@ import {main} from '../models';
 
 export function ClearCustomPath(arg1:string):Promise<void>;
 
+export function ClearEarthdataToken(arg1:string):Promise<void>;
+
+export function EarthdataTokenConfigured(arg1:string):Promise<boolean>;
+
 export function GetAccount():Promise<main.AccountInfo>;
 
 export function GetActivity(arg1:string):Promise<Record<string, Record<string, number>>>;
@@ -25,6 +29,8 @@ export function RegisterAccount(arg1:string,arg2:string,arg3:string):Promise<mai
 export function SetCustomPath(arg1:string,arg2:string):Promise<void>;
 
 export function SetDisplayName(arg1:string,arg2:string):Promise<main.AccountInfo>;
+
+export function SetEarthdataToken(arg1:string,arg2:string):Promise<void>;
 
 export function SetProfilePicture(arg1:string,arg2:string,arg3:string):Promise<main.AccountInfo>;
 

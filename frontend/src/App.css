@@ -937,6 +937,32 @@
   background: rgb(var(--p-ink));
 }
 
+.earthdata-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.earthdata-card p {
+  max-width: 680px;
+  margin: 0 0 12px;
+  color: rgb(var(--p-muted));
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.earthdata-card__actions,
+.earthdata-card__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.earthdata-card__form .profile-field {
+  max-width: 340px;
+}
+
 .activity-card__total {
   margin: 0 0 14px;
   color: rgb(var(--p-muted));

@@ -36,7 +36,7 @@ Desktop application and portal of the **TERRA Open Initiative**. It brings the T
 - Identifies installed copies of the applications.
 - Compares installed versions against GitHub releases.
 - Opens installed applications and release pages.
-- Manages the shared TERRA account from **Profile**: registration, sign-in, sign-out, and edits to display name, photo, cover, and institution badge.
+- Manages the shared TERRA account from **Profile**: registration, sign-in, sign-out, edits to display name and images, and the NASA Earthdata user token used by Ground Truth.
 
 The launcher **does not download or install updates**. It opens the release page matching the release shown in the interface, and the application card warns when that release has no binary files. The profile reflects changes made in either TERRA application when the launcher returns to the foreground.
 

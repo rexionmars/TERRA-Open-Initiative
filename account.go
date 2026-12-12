@@ -85,6 +85,53 @@ func (a *App) SetProfilePicture(id, kind, dataURI string) (AccountInfo, error) {
 	})
 }
 
+// EarthdataTokenConfigured reports whether the active profile has a NASA token.
+func (a *App) EarthdataTokenConfigured(id string) (bool, error) {
+	var configured bool
+	err := a.withCurrentAccount(id, func(store *account.Store) error {
+		var err error
+		configured, err = store.EarthdataTokenConfigured()
+		return err
+	})
+	return configured, err
+}
+
+// SetEarthdataToken stores a NASA token for the active profile on this computer.
+func (a *App) SetEarthdataToken(id, token string) error {
+	return a.withCurrentAccount(id, func(store *account.Store) error {
+		return store.SetEarthdataToken(token)
+	})
+}
+
+// ClearEarthdataToken removes the active profile's NASA token.
+func (a *App) ClearEarthdataToken(id string) error {
+	return a.withCurrentAccount(id, func(store *account.Store) error {
+		return store.ClearEarthdataToken()
+	})
+}
+
+func (a *App) withCurrentAccount(id string, action func(*account.Store) error) error {
+	a.accountMu.Lock()
+	defer a.accountMu.Unlock()
+	dir, err := account.Dir()
+	if err != nil {
+		return err
+	}
+	store, err := account.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	user, err := store.Current()
+	if err != nil {
+		return err
+	}
+	if user.ID != id {
+		return fmt.Errorf("the active account has changed; review the profile and try again")
+	}
+	return action(store)
+}
+
 // SignOut ends the active session across the TERRA desktop applications.
 func (a *App) SignOut(id string) (AccountInfo, error) {
 	return a.updateAccount(id, func(store *account.Store, _ *account.User) (*account.User, error) {

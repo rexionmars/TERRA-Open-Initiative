@@ -6,6 +6,14 @@ export function ClearCustomPath(arg1) {
   return window['go']['main']['App']['ClearCustomPath'](arg1);
 }
 
+export function ClearEarthdataToken(arg1) {
+  return window['go']['main']['App']['ClearEarthdataToken'](arg1);
+}
+
+export function EarthdataTokenConfigured(arg1) {
+  return window['go']['main']['App']['EarthdataTokenConfigured'](arg1);
+}
+
 export function GetAccount() {
   return window['go']['main']['App']['GetAccount']();
 }
@@ -48,6 +56,10 @@ export function SetCustomPath(arg1, arg2) {
 
 export function SetDisplayName(arg1, arg2) {
   return window['go']['main']['App']['SetDisplayName'](arg1, arg2);
+}
+
+export function SetEarthdataToken(arg1, arg2) {
+  return window['go']['main']['App']['SetEarthdataToken'](arg1, arg2);
 }
 
 export function SetProfilePicture(arg1, arg2, arg3) {
