@@ -1,10 +1,13 @@
 export namespace main {
 	
 	export class AccountInfo {
+	    id: string;
 	    signedIn: boolean;
 	    displayName: string;
 	    email: string;
 	    avatarUri: string;
+	    coverUri: string;
+	    badgeUri: string;
 	    error?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -13,10 +16,13 @@ export namespace main {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
 	        this.signedIn = source["signedIn"];
 	        this.displayName = source["displayName"];
 	        this.email = source["email"];
 	        this.avatarUri = source["avatarUri"];
+	        this.coverUri = source["coverUri"];
+	        this.badgeUri = source["badgeUri"];
 	        this.error = source["error"];
 	    }
 	}

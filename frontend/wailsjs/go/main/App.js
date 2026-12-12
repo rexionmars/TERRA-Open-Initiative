@@ -10,6 +10,10 @@ export function GetAccount() {
   return window['go']['main']['App']['GetAccount']();
 }
 
+export function GetActivity(arg1) {
+  return window['go']['main']['App']['GetActivity'](arg1);
+}
+
 export function GetPlatform() {
   return window['go']['main']['App']['GetPlatform']();
 }
@@ -34,6 +38,26 @@ export function OpenRepo(arg1) {
   return window['go']['main']['App']['OpenRepo'](arg1);
 }
 
+export function RegisterAccount(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RegisterAccount'](arg1, arg2, arg3);
+}
+
 export function SetCustomPath(arg1, arg2) {
   return window['go']['main']['App']['SetCustomPath'](arg1, arg2);
+}
+
+export function SetDisplayName(arg1, arg2) {
+  return window['go']['main']['App']['SetDisplayName'](arg1, arg2);
+}
+
+export function SetProfilePicture(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SetProfilePicture'](arg1, arg2, arg3);
+}
+
+export function SignIn(arg1, arg2) {
+  return window['go']['main']['App']['SignIn'](arg1, arg2);
+}
+
+export function SignOut(arg1) {
+  return window['go']['main']['App']['SignOut'](arg1);
 }
