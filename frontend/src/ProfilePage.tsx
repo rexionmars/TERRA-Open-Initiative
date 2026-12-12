@@ -10,12 +10,12 @@ import {
 import type { main } from "../wailsjs/go/models";
 import {
   CameraIcon,
+  CheckIcon,
   CloseIcon,
   DeleteIcon,
   ImageIcon,
   PlusIcon,
   RefreshIcon,
-  SaveIcon,
   SignInIcon,
   UploadIcon,
   UserIcon,
@@ -356,10 +356,12 @@ function RemovePicture({ label, busy, onClick }: { label: string; busy: boolean;
 
 function ProfileBanner({ account, busy, feedback, perform }: FormState & { account: AccountInfo }) {
   const [coverChoice, setCoverChoice] = useState(() => readCoverChoice(account.id));
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const nameButton = useRef<HTMLButtonElement>(null);
   const identity = useRef<HTMLDivElement>(null);
   const inputs = useRef<Partial<Record<Picture["kind"], HTMLInputElement>>>({});
   const [tab, setTab] = useState<{ d: string; total: number; height: number; width: number; rise: number } | null>(null);
-  const titleId = useId();
+  const displayName = account.displayName || "TERRA user";
 
   useLayoutEffect(() => {
     const element = identity.current;
@@ -396,12 +398,26 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
     void perform("pictures", () => SetProfilePicture(account.id, kind, ""), `${label} removed.`);
   }
 
+  function closeNameEditor() {
+    setNameDraft(null);
+    requestAnimationFrame(() => nameButton.current?.focus({ preventScroll: true }));
+  }
+
+  async function saveName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = nameDraft?.trim();
+    if (!name || busy) return;
+    if (name === account.displayName || await perform("details", () => SetDisplayName(account.id, name), "Display name saved.")) {
+      closeNameEditor();
+    }
+  }
+
   const selectedScene = SCENES.find(({ id }) => id === coverChoice);
   const ownCover = selectedScene ? "" : account.coverUri;
   const scene = ownCover ? null : selectedScene ?? DEFAULT_COVER;
 
   return (
-    <section className="profile-identity" aria-labelledby={titleId}>
+    <section className="profile-identity" aria-label={displayName}>
       <div className="profile-banner">
         <img className="profile-banner__image" src={scene?.image ?? ownCover} alt="" draggable={false}
           decoding="async" style={{ objectPosition: scene?.focus }} />
@@ -450,9 +466,29 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
                 </button>
               </div>
             )}
-            <h2 id={titleId} className="profile-identity__name" title={account.displayName}>
-              {account.displayName || "TERRA user"}
-            </h2>
+            {nameDraft === null ? (
+              <h2 className="profile-identity__name">
+                <button ref={nameButton} className="profile-name-trigger" type="button" title="Edit display name"
+                  disabled={busy} onClick={() => setNameDraft(account.displayName)}>
+                  {displayName}
+                </button>
+              </h2>
+            ) : (
+              <form className="profile-identity__name profile-name-editor" onSubmit={saveName}
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape") return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (!busy) closeNameEditor();
+                }}>
+                <input aria-label="Display name" autoComplete="name" autoFocus required readOnly={busy}
+                  value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} />
+                <button className="toolbar-icon" type="submit" aria-label="Save name" title="Save name"
+                  disabled={busy || !nameDraft.trim()}><CheckIcon /></button>
+                <button className="toolbar-icon" type="button" aria-label="Cancel name edit" title="Cancel name edit"
+                  disabled={busy} onClick={closeNameEditor}><CloseIcon /></button>
+              </form>
+            )}
             <p className="profile-identity__email" title={account.email}>{account.email}</p>
           </div>
         </div>
@@ -467,6 +503,7 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
       </div>
       <div className="profile-banner__status">
         <FeedbackMessage feedback={feedback} area="pictures" />
+        <FeedbackMessage feedback={feedback} area="details" />
       </div>
       {pictures.map((picture) => (
         <input
@@ -487,39 +524,6 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
           }}
         />
       ))}
-    </section>
-  );
-}
-
-function ProfileDetails({ account, busy, feedback, perform }: FormState & { account: AccountInfo }) {
-  const [name, setName] = useState(account.displayName);
-  const canSave = Boolean(name.trim()) && name.trim() !== account.displayName && !busy;
-  const nameId = useId();
-
-  useEffect(() => setName(account.displayName), [account.displayName]);
-
-  function saveName(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (canSave) void perform("details", () => SetDisplayName(account.id, name.trim()), "Display name saved.");
-  }
-
-  return (
-    <section className="profile-details" aria-labelledby="profile-details-title">
-      <h3 id="profile-details-title">Identity</h3>
-      <form onSubmit={saveName}>
-        <div className="profile-details__row">
-          <div>
-            <label htmlFor={nameId}>Display name</label>
-            <p id={`${nameId}-hint`}>Shown in the profile and sidebar of both TERRA applications.</p>
-          </div>
-          <div className="profile-details__controls">
-            <input id={nameId} aria-describedby={`${nameId}-hint`} value={name} autoComplete="name"
-              disabled={busy} onChange={(event) => setName(event.target.value)} required />
-            <button className="button button--primary" type="submit" disabled={!canSave}><SaveIcon /> Save</button>
-          </div>
-        </div>
-        <FeedbackMessage feedback={feedback} area="details" />
-      </form>
     </section>
   );
 }
@@ -559,7 +563,6 @@ export default function ProfilePage({
       ) : account.signedIn ? (
         <div key={account.id}>
           <ProfileBanner {...{ account, busy, feedback, perform }} />
-          <ProfileDetails {...{ account, busy, feedback, perform }} />
           <ActivityCalendar accountId={account.id} appNames={appNames} />
           <EarthdataTokenCard accountId={account.id} />
         </div>

@@ -909,7 +909,23 @@
   font: 600 26px/1.2 var(--font-display);
 }
 
-.profile-identity__name,
+.profile-name-trigger {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.profile-name-trigger:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.profile-name-trigger,
 .profile-identity__email {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -952,11 +968,35 @@
   }
 }
 
-.profile-details {
-  margin-top: 24px;
+.profile-name-editor {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: min(46vw, 370px);
+  max-width: 100%;
 }
 
-.profile-details h3,
+.profile-name-editor input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--p-accent));
+  background: transparent;
+  color: inherit;
+}
+
+.profile-name-editor input:focus-visible {
+  outline: 1px solid rgb(var(--p-accent));
+  outline-offset: 2px;
+}
+
+.profile-name-editor .toolbar-icon {
+  flex: 0 0 24px;
+  height: 26px;
+}
+
 .profile-auth h3 {
   margin: 0;
   font-family: var(--font-display);
@@ -964,40 +1004,9 @@
   line-height: 1.2;
 }
 
-.profile-details form {
-  margin-top: 8px;
-  padding: 12px 14px;
-  border: 1px solid rgb(var(--p-line) / 0.45);
-  border-radius: var(--radius-md);
-  background: rgb(var(--p-control));
-}
-
-.profile-details__row,
-.profile-details__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.profile-details__row {
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px 20px;
-}
-
-.profile-details__row label {
-  font-weight: 600;
-}
-
-.profile-details__row p,
 .profile-auth p {
   margin: 5px 0 0;
   color: rgb(var(--p-muted));
-}
-
-.profile-details__controls {
-  min-width: 0;
-  max-width: 100%;
 }
 
 .session-dialog {
@@ -1043,8 +1052,7 @@
   font-weight: 600;
 }
 
-.profile-field input,
-.profile-details__controls input {
+.profile-field input {
   width: 100%;
   min-height: 36px;
   padding: 7px 10px;
@@ -1056,13 +1064,7 @@
   font-weight: 400;
 }
 
-.profile-details__controls input {
-  min-width: 0;
-  width: 14rem;
-}
-
-.profile-field input:focus-visible,
-.profile-details__controls input:focus-visible {
+.profile-field input:focus-visible {
   outline: 2px solid rgb(var(--p-accent));
   outline-offset: 2px;
 }
