@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   ClearCustomPath,
@@ -8,6 +8,7 @@ import {
   OpenRelease,
   OpenRepo,
   SetCustomPath,
+  SignOut,
 } from "../wailsjs/go/main/App";
 import type { main } from "../wailsjs/go/models";
 import terraLogo from "./assets/terra-open-iniciative-banner.png";
@@ -15,6 +16,23 @@ import terraMark from "./assets/terra-eo.png";
 import terraGroundTruth from "./assets/terra-ground-truth.png";
 import climateRiskMark from "./assets/terra-clima-risk.png";
 import illegalMiningMark from "./assets/terra-illegal-mining.png";
+import ProfilePage from "./ProfilePage";
+import {
+  ApplicationsIcon,
+  CheckIcon,
+  CloseIcon,
+  DeleteIcon,
+  FolderIcon,
+  OpenIcon,
+  RefreshIcon,
+  ReleaseIcon,
+  RepositoryIcon,
+  ResearchIcon,
+  SaveIcon,
+  SignInIcon,
+  SignOutIcon,
+  UserIcon,
+} from "./TerraIcons";
 import "./App.css";
 
 type AccountInfo = main.AccountInfo;
@@ -67,36 +85,9 @@ function formatVersion(version: string): string {
   return version ? `v${version}` : "—";
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
-  if (parts.length === 0) {
-    return "?";
-  }
-  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
-}
-
-function accountTitle(account?: AccountInfo | null): string {
-  if (!account) {
-    return "Reading the TERRA account…";
-  }
-  if (account.signedIn) {
-    return account.email
-      ? `Signed in as ${account.displayName} (${account.email})`
-      : `Signed in as ${account.displayName}`;
-  }
-  if (account.error) {
-    return `The TERRA account could not be read: ${account.error}`;
-  }
-  return "No TERRA account is signed in. Sign in from TERRA Earth Observation or TERRA Ground Truth.";
-}
-
-function UserGlyph() {
-  return (
-    <svg className="rail__account-glyph" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="5.5" r="2.5" />
-      <path d="M3.5 13c0-2.2 2-4 4.5-4s4.5 1.8 4.5 4" />
-    </svg>
-  );
+function accountInitials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2)
+    .map((part) => Array.from(part)[0]?.toUpperCase()).join("") || "?";
 }
 
 function formatDate(value: string): string {
@@ -112,19 +103,6 @@ function formatDate(value: string): string {
     month: "short",
     year: "numeric",
   }).format(date);
-}
-
-function platformLabel(platform?: string): string {
-  switch (platform) {
-    case "darwin":
-      return "macOS";
-    case "windows":
-      return "Windows";
-    case "linux":
-      return "Linux";
-    default:
-      return platform ?? "";
-  }
 }
 
 function pathPlaceholder(platform?: string): string {
@@ -278,82 +256,17 @@ function releaseNotesText(app: AppInfo): string {
     : "No release has been published.";
 }
 
-function ProfilePage({
-  account,
-  onBack,
-}: {
-  account: AccountInfo | null;
-  onBack: () => void;
-}) {
-  return (
-    <main className="profile-page" aria-labelledby="profile-title">
-      <div className="profile-page__heading">
-        <h2 className="section-title" id="profile-title">
-          Profile
-        </h2>
-        <button className="button button--ghost" type="button" onClick={onBack}>
-          Back to applications
-        </button>
-      </div>
-
-      <section className="profile-card" aria-label="TERRA account">
-        <div className="profile-card__avatar" aria-hidden="true">
-          {account?.signedIn ? (
-            account.avatarUri ? (
-              <img src={account.avatarUri} alt="" />
-            ) : (
-              <span>{initials(account.displayName)}</span>
-            )
-          ) : (
-            <UserGlyph />
-          )}
-        </div>
-
-        <div className="profile-card__details">
-          {account === null ? (
-            <>
-              <span className="profile-card__status">Loading</span>
-              <h3>Reading TERRA account…</h3>
-            </>
-          ) : account.error ? (
-            <>
-              <span className="profile-card__status profile-card__status--error">
-                Unavailable
-              </span>
-              <h3>Could not read TERRA account</h3>
-              <p>{account.error}</p>
-            </>
-          ) : account.signedIn ? (
-            <>
-              <span className="profile-card__status profile-card__status--signed-in">
-                Signed in
-              </span>
-              <h3>{account.displayName || "TERRA user"}</h3>
-              {account.email && <p className="profile-card__email">{account.email}</p>}
-              <p>
-                This account is shared with TERRA Earth Observation and TERRA Ground
-                Truth. Sign-in and sign-out are managed in those applications.
-              </p>
-            </>
-          ) : (
-            <>
-              <span className="profile-card__status">Not signed in</span>
-              <h3>No TERRA account is signed in</h3>
-              <p>
-                Sign in from TERRA Earth Observation or TERRA Ground Truth. The launcher
-                displays the shared account but does not manage sign-in.
-              </p>
-            </>
-          )}
-        </div>
-      </section>
-    </main>
-  );
-}
-
 function App() {
   const [state, setState] = useState<LauncherState | null>(null);
   const [account, setAccount] = useState<AccountInfo | null>(null);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const accountRequest = useRef(0);
+  const accountMutation = useRef(false);
+  const workspace = useRef<HTMLDivElement>(null);
+  const signOutDialog = useRef<HTMLDialogElement>(null);
+  const profileTrigger = useRef<HTMLButtonElement>(null);
+  const railProfile = useRef<HTMLButtonElement>(null);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const [activePage, setActivePage] = useState<"applications" | "profile">("applications");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -373,7 +286,6 @@ function App() {
     try {
       const nextState = await GetState(force);
       setState(nextState);
-      setAccount(nextState.account);
     } catch (loadError) {
       setError(errorMessage(loadError));
     } finally {
@@ -383,35 +295,96 @@ function App() {
   }, []);
 
   const refreshAccount = useCallback(async () => {
+    if (accountMutation.current) {
+      return;
+    }
+    const request = ++accountRequest.current;
     try {
-      setAccount(await GetAccount());
-    } catch {
-      // The account is supplementary; a failed read leaves the last known state.
+      const nextAccount = await GetAccount();
+      if (request === accountRequest.current) {
+        setAccount(nextAccount);
+      }
+    } catch (readError) {
+      if (request === accountRequest.current) {
+        setAccount({ id: "", signedIn: false, displayName: "", email: "", avatarUri: "",
+          coverUri: "", badgeUri: "", error: errorMessage(readError) });
+      }
     }
   }, []);
+
+  const runAccountAction = async (action: () => Promise<AccountInfo>) => {
+    if (accountMutation.current) {
+      throw new Error("An account change is already in progress.");
+    }
+    accountMutation.current = true;
+    ++accountRequest.current;
+    setAccountBusy(true);
+    try {
+      setAccount(await action());
+    } finally {
+      accountMutation.current = false;
+      setAccountBusy(false);
+      void refreshAccount();
+    }
+  };
+
+  const requestSignOut = () => {
+    if (!account?.signedIn) return;
+    setSignOutError(null);
+    signOutDialog.current?.showModal();
+  };
+
+  const confirmSignOut = async () => {
+    if (!account?.signedIn) return;
+    setSignOutError(null);
+    try {
+      await runAccountAction(() => SignOut(account.id));
+      signOutDialog.current?.close();
+    } catch (error) {
+      setSignOutError(errorMessage(error));
+    }
+  };
+
+  const openProfile = () => {
+    setActivePage("profile");
+    void refreshAccount();
+  };
+
+  useLayoutEffect(() => {
+    if (workspace.current) {
+      workspace.current.scrollTop = 0;
+    }
+  }, [activePage]);
 
   useEffect(() => {
     void load(false);
   }, [load]);
 
   useEffect(() => {
+    void refreshAccount();
     const onFocus = () => void refreshAccount();
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [refreshAccount]);
 
   useEffect(() => {
-    if (!editingApp) {
-      return;
-    }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key !== "Escape" || event.defaultPrevented || signOutDialog.current?.open) return;
+      if (editingApp) {
         setEditingApp(null);
+      } else if (activePage === "profile" && !accountBusy) {
+        event.preventDefault();
+        setActivePage("applications");
+        requestAnimationFrame(() => {
+          const rail = railProfile.current;
+          const target = rail && rail.getClientRects().length > 0 ? rail : profileTrigger.current;
+          target?.focus({ preventScroll: true });
+        });
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [editingApp]);
+  }, [editingApp, activePage, accountBusy]);
 
   const handleOpen = async (app: AppInfo) => {
     setError(null);
@@ -488,35 +461,59 @@ function App() {
         <span className="rail__rule" />
         <span className="rail__label">Launcher</span>
         <span className="rail__spacer" />
+        <div className="rail__actions">
+          <button
+            className="rail__action"
+            type="button"
+            title={refreshing ? "Checking for updates…" : "Check for updates"}
+            aria-label="Check for updates"
+            onClick={() => void load(true)}
+            disabled={loading || refreshing}
+            aria-busy={refreshing}
+          >
+            <RefreshIcon className={refreshing ? "icon--spinning" : undefined} />
+          </button>
+          {account?.signedIn && (
+            <button
+              className="rail__action rail__action--danger"
+              type="button"
+              title="Sign out of TERRA"
+              aria-label="Sign out of TERRA"
+              disabled={accountBusy}
+              onClick={requestSignOut}
+            >
+              <SignOutIcon />
+            </button>
+          )}
+        </div>
         <button
+          ref={railProfile}
           className={[
             "rail__account",
             account?.signedIn ? "" : "rail__account--empty",
             account?.error ? "rail__account--error" : "",
             activePage === "profile" ? "rail__account--active" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          title={accountTitle(account)}
-          aria-label={`Open account profile. ${accountTitle(account)}`}
-          aria-current={activePage === "profile" ? "page" : undefined}
+          ].filter(Boolean).join(" ")}
           type="button"
-          onClick={() => setActivePage("profile")}
+          title={account?.signedIn
+            ? `Open profile · ${account.displayName || "TERRA user"}`
+            : "Sign in or create an account"}
+          aria-label={account?.signedIn ? "Open profile" : "Sign in or create an account"}
+          aria-current={activePage === "profile" ? "page" : undefined}
+          onClick={openProfile}
         >
           {account?.signedIn ? (
-            account.avatarUri ? (
-              <img src={account.avatarUri} alt="" />
-            ) : (
-              <span>{initials(account.displayName)}</span>
-            )
+            account.avatarUri
+              ? <img src={account.avatarUri} alt="" />
+              : <span>{accountInitials(account.displayName)}</span>
           ) : (
-            <UserGlyph />
+            <SignInIcon />
           )}
         </button>
         <span className="rail__version">{formatVersion(state?.version ?? "")}</span>
       </aside>
 
-      <div className="workspace">
+      <div className="workspace" ref={workspace}>
         <header className="topbar">
           <div className="topbar__brand">
             <img className="topbar__logo" src={terraLogo} alt="" />
@@ -529,14 +526,40 @@ function App() {
             </div>
           </div>
           <div className="topbar__actions">
-            <span className="platform">{platformLabel(state?.platform)}</span>
+            {activePage === "applications" && (
+              <button
+                ref={profileTrigger}
+                className="toolbar-icon toolbar-icon--compact"
+                type="button"
+                title={account?.signedIn ? "Profile" : "Sign in or create an account"}
+                aria-label={account?.signedIn ? "Open profile" : "Sign in or create an account"}
+                onClick={openProfile}
+              >
+                {account?.signedIn ? <UserIcon /> : <SignInIcon />}
+              </button>
+            )}
+            {account?.signedIn && (
+              <button
+                className="toolbar-icon toolbar-icon--compact"
+                type="button"
+                title="Sign out of TERRA"
+                aria-label="Sign out of TERRA"
+                disabled={accountBusy}
+                onClick={requestSignOut}
+              >
+                <SignOutIcon />
+              </button>
+            )}
             <button
-              className="button button--ghost"
+              className="toolbar-icon toolbar-icon--compact"
               type="button"
+              title={refreshing ? "Checking for updates…" : "Check for updates"}
+              aria-label="Check for updates"
               onClick={() => void load(true)}
               disabled={loading || refreshing}
+              aria-busy={refreshing}
             >
-              {refreshing ? "Checking…" : "Check releases"}
+              <RefreshIcon className={refreshing ? "icon--spinning" : undefined} />
             </button>
           </div>
         </header>
@@ -544,7 +567,10 @@ function App() {
         {activePage === "profile" ? (
           <ProfilePage
             account={account}
-            onBack={() => setActivePage("applications")}
+            busy={accountBusy}
+            runAccountAction={runAccountAction}
+            onRetry={() => void refreshAccount()}
+            appNames={Object.fromEntries(apps.map((app) => [app.id, app.name]))}
           />
         ) : (
           <>
@@ -561,7 +587,9 @@ function App() {
               </div>
             )}
 
-            <h2 className="section-title">Applications</h2>
+            <h2 className="section-title section-title--icon" id="applications-title">
+              <ApplicationsIcon /> Applications
+            </h2>
 
             {loading && !state ? (
               <div className="loading">
@@ -569,34 +597,29 @@ function App() {
                 <span>Reading application state…</span>
               </div>
             ) : (
-              <main className="app-grid" aria-busy={loading || refreshing}>
-                {apps.map((app, index) => (
+              <main className="application-list" aria-labelledby="applications-title" aria-busy={loading || refreshing}>
+                {apps.map((app) => (
                   <article
-                    className={`app-card app-card--${app.status}`}
+                    className="application"
                     key={app.id}
-                    style={
-                      {
-                        "--app-accent": app.accent,
-                        animationDelay: `${index * 40}ms`,
-                      } as CSSProperties
-                    }
+                    style={{ "--app-accent": app.accent } as CSSProperties}
                   >
-                    <header className="app-card__head">
-                      <img className="app-card__icon" src={icons[app.id]} alt="" />
-                      <div className="app-card__identity">
-                        <div className="app-card__title-row">
-                          <h2>{app.name}</h2>
+                    <header className="application__header">
+                      <img className="application__icon" src={icons[app.id]} alt="" />
+                      <div className="application__identity">
+                        <div className="application__title-row">
+                          <h3>{app.name}</h3>
                           <span className={`status status--${statusTone(app)}`}>
                             <span className="status__dot" />
                             {statusLabel(app)}
                           </span>
                         </div>
-                        <p className="app-card__tagline">{app.tagline}</p>
+                        <p className="application__tagline">{app.tagline}</p>
                       </div>
                     </header>
 
-                    <div className="app-card__body">
-                      <p className="app-card__description">{app.description}</p>
+                    <div className="application__body">
+                      <p className="application__description">{app.description}</p>
 
                       <dl className="facts">
                         <div>
@@ -627,15 +650,14 @@ function App() {
                       </details>
                     </div>
 
-                    <footer className="app-card__actions">
+                    <div className="application__actions">
                       <button
                         className="button button--quiet"
                         type="button"
                         onClick={() => beginEditing(app)}
                       >
-                        Set path
+                        <FolderIcon /> Set path
                       </button>
-                      <span className="spacer" />
                       <button
                         className="button button--ghost"
                         type="button"
@@ -647,6 +669,7 @@ function App() {
                           }
                         }}
                       >
+                        {app.latestVersion ? <ReleaseIcon /> : <RepositoryIcon />}
                         {app.latestVersion ? "Release page" : "Repository"}
                       </button>
                       <button
@@ -655,30 +678,29 @@ function App() {
                         onClick={() => void handleOpen(app)}
                         disabled={!app.installed || !app.installPath}
                       >
-                        Open
+                        <OpenIcon /> Open
                       </button>
-                    </footer>
+                    </div>
                   </article>
                 ))}
               </main>
             )}
 
             <section className="research-section" aria-labelledby="research-title">
-              <h2 className="section-title" id="research-title">
-                Research
+              <h2 className="section-title section-title--icon" id="research-title">
+                <ResearchIcon /> Research
               </h2>
-              <div className="research-grid">
-                {researchPrograms.map((program, index) => (
+              <div className="research-list">
+                {researchPrograms.map((program) => (
                   <article
-                    className="research-card"
+                    className="research-program"
                     key={program.id}
-                    style={{ animationDelay: `${index * 40}ms` }}
                   >
-                    <img className="research-card__icon" src={program.icon} alt="" />
-                    <div className="research-card__content">
+                    <img className="research-program__icon" src={program.icon} alt="" />
+                    <div className="research-program__content">
                       <h3>{program.name}</h3>
-                      <p className="research-card__topics">{program.topics}</p>
-                      <p className="research-card__description">{program.description}</p>
+                      <p className="research-program__topics">{program.topics}</p>
+                      <p className="research-program__description">{program.description}</p>
                     </div>
                   </article>
                 ))}
@@ -689,9 +711,29 @@ function App() {
 
         <footer className="footer">
           <span>TERRA Launcher {formatVersion(state?.version ?? "")}</span>
-          <span>Releases from the GitHub API</span>
         </footer>
       </div>
+
+      <dialog ref={signOutDialog} className="session-dialog" aria-labelledby="signout-title"
+        aria-describedby="signout-warning"
+        onCancel={(event) => { if (accountBusy) event.preventDefault(); }}>
+        <h2 id="signout-title">Sign out of TERRA?</h2>
+        <p id="signout-warning">
+          This signs out of your TERRA account everywhere on this device. The shared session in
+          TERRA Earth Observation and TERRA Ground Truth will also end.
+        </p>
+        {signOutError && <p className="profile-feedback--error" role="alert">{signOutError}</p>}
+        <div className="session-dialog__actions">
+          <button className="button button--ghost" type="button" autoFocus
+            disabled={accountBusy} onClick={() => signOutDialog.current?.close()}>
+            Cancel
+          </button>
+          <button className="button button--danger" type="button"
+            disabled={accountBusy} onClick={() => void confirmSignOut()}>
+            {accountBusy ? "Signing out…" : "Sign out"}
+          </button>
+        </div>
+      </dialog>
 
       {editingApp && (
         <div
@@ -716,7 +758,7 @@ function App() {
                 aria-label="Close"
                 onClick={() => setEditingApp(null)}
               >
-                ×
+                <CloseIcon />
               </button>
             </div>
             <div className="modal__body">
@@ -752,7 +794,7 @@ function App() {
                   type="button"
                   onClick={() => void clearPath()}
                 >
-                  Remove path
+                  <DeleteIcon /> Remove path
                 </button>
               )}
               <span className="spacer" />
@@ -768,7 +810,7 @@ function App() {
                 type="button"
                 onClick={() => void savePath()}
               >
-                Save
+                <SaveIcon /> Save
               </button>
             </div>
           </div>

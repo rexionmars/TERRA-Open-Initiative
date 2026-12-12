@@ -81,14 +81,9 @@ The desktop application and portal of the TERRA Open Initiative. It presents the
 - Identifies installed copies of the applications.
 - Compares installed versions against GitHub releases.
 - Opens installed applications and release pages.
-- Shows the TERRA account in use on the machine.
+- Manages the shared TERRA account from Profile, including registration, sign-in, sign-out, and edits to the display name, photo, cover, and institution badge.
 
-**What the launcher does not do:**
-
-- It does not download or install updates.
-- It does not handle sign-up or sign-in (these are done in the applications themselves).
-
-The release page that opens matches the release shown in the interface, and the application card warns when that release has no binary files. The account avatar is refreshed when the window returns to the foreground after a session change.
+The launcher does not download or install updates; it opens the release page that matches the release shown in the interface, and the application card warns when that release has no binary files. The profile reflects changes made in either TERRA application when the launcher returns to the foreground.
 
 <p align="center">
   <img src="docs/img/apps/terra-laucher.png" alt="TERRA Launcher interface showing the Applications and Research sections" width="800"><br>
@@ -220,7 +215,7 @@ This repository presents the TERRA Open Initiative and gathers institutional inf
 | `github.go` | GitHub API, token lookup, caching, and release selection |
 | `installed_*.go` | Per-platform detection of installations |
 | `open_*.go` | Per-platform opening of installed applications |
-| `account.go` | Reading the shared TERRA account |
+| `account.go` | Reading and updating the shared TERRA account |
 | `types.go` | Types sent to the interface |
 | `wails.json`, `go.mod` | Application configuration and dependencies |
 | `frontend/` | React and TypeScript interface |
@@ -298,7 +293,8 @@ Without a token, the private repository responds with a 404 and the card reports
 
 - **Installed applications:** the platform's usual installation locations, followed by custom paths saved for each application. Custom paths allow portable or development versions outside `/Applications`.
 - **Releases:** up to the 30 most recent releases of each repository, fetched through the GitHub API and cached in memory for 10 minutes. **Check releases** forces a new lookup.
-- **Account:** the current session in `TERRA-Account`, in the user's configuration folder, read via `account.Current()`. When opening the account folder, the account package may remove an expired session.
+- **Account:** the shared profile and session are stored in `TERRA-Account` in the user's configuration folder. The launcher uses `TERRA-account` for sign-in, sign-out and profile updates. The account package may remove expired sessions when opening the folder.
+- **Activity:** the profile calendar reads each application's own local records: inference runs from `terra/geosense.db` for TERRA Earth Observation, and answer or frame saves from the `annotations.sqlite` of every Ground Truth project listed for the account. Launcher launches are not counted.
 
 ### Configuration File
 

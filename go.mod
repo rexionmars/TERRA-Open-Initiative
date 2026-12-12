@@ -6,6 +6,7 @@ require (
 	github.com/rexionmars/TERRA-account v0.1.0
 	github.com/wailsapp/wails/v2 v2.13.0
 	golang.org/x/sys v0.48.0
+	modernc.org/sqlite v1.34.5
 )
 
 require (
@@ -42,7 +43,6 @@ require (
 	modernc.org/libc v1.55.3 // indirect
 	modernc.org/mathutil v1.6.0 // indirect
 	modernc.org/memory v1.8.0 // indirect
-	modernc.org/sqlite v1.34.5 // indirect
 )
 
 // replace github.com/wailsapp/wails/v2 v2.13.0 => /Users/fox/go/pkg/mod

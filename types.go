@@ -30,14 +30,15 @@ type AppInfo struct {
 	Error  string `json:"error"`
 }
 
-// AccountInfo is the TERRA account signed in on this machine, as the launcher
-// shows it. Registration and sign-in happen in the applications; the launcher
-// only reads the session they leave.
+// AccountInfo is the profile of the TERRA account signed in on this machine.
 type AccountInfo struct {
+	ID          string `json:"id"`
 	SignedIn    bool   `json:"signedIn"`
 	DisplayName string `json:"displayName"`
 	Email       string `json:"email"`
 	AvatarURI   string `json:"avatarUri"`
+	CoverURI    string `json:"coverUri"`
+	BadgeURI    string `json:"badgeUri"`
 	Error       string `json:"error,omitempty"`
 }
 

@@ -19,6 +19,7 @@ const LauncherVersion = "0.1.0"
 type App struct {
 	ctx         context.Context
 	mu          sync.RWMutex
+	accountMu   sync.Mutex
 	customPaths map[string]string
 	releaseURLs map[string]string
 }
@@ -67,7 +68,7 @@ func (a *App) GetState(force bool) (LauncherState, error) {
 
 	return LauncherState{
 		Apps:     apps,
-		Account:  readAccount(),
+		Account:  a.GetAccount(),
 		Version:  LauncherVersion,
 		Platform: runtime.GOOS,
 	}, nil
@@ -252,6 +253,8 @@ func (a *App) ClearCustomPath(id string) error {
 // launcher reads it again on focus as well: a sign-in or sign-out made in one
 // of them is seen without checking the releases.
 func (a *App) GetAccount() AccountInfo {
+	a.accountMu.Lock()
+	defer a.accountMu.Unlock()
 	return readAccount()
 }
 
