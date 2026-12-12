@@ -10,7 +10,6 @@ import {
 import type { main } from "../wailsjs/go/models";
 import {
   CameraIcon,
-  CheckIcon,
   CloseIcon,
   DeleteIcon,
   ImageIcon,
@@ -403,13 +402,22 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
     requestAnimationFrame(() => nameButton.current?.focus({ preventScroll: true }));
   }
 
-  async function saveName(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function saveName() {
     const name = nameDraft?.trim();
     if (!name || busy) return;
-    if (name === account.displayName || await perform("details", () => SetDisplayName(account.id, name), "Display name saved.")) {
+    if (name === account.displayName || await perform("details", () => SetDisplayName(account.id, name))) {
       closeNameEditor();
     }
+  }
+
+  function editNameOnKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== "Enter" && event.key !== "Escape") return;
+    event.stopPropagation();
+    if (event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (busy) return;
+    if (event.key === "Enter") void saveName();
+    else closeNameEditor();
   }
 
   const selectedScene = SCENES.find(({ id }) => id === coverChoice);
@@ -474,20 +482,12 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
                 </button>
               </h2>
             ) : (
-              <form className="profile-identity__name profile-name-editor" onSubmit={saveName}
-                onKeyDown={(event) => {
-                  if (event.key !== "Escape") return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (!busy) closeNameEditor();
-                }}>
-                <input aria-label="Display name" autoComplete="name" autoFocus required readOnly={busy}
-                  value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} />
-                <button className="toolbar-icon" type="submit" aria-label="Save name" title="Save name"
-                  disabled={busy || !nameDraft.trim()}><CheckIcon /></button>
-                <button className="toolbar-icon" type="button" aria-label="Cancel name edit" title="Cancel name edit"
-                  disabled={busy} onClick={closeNameEditor}><CloseIcon /></button>
-              </form>
+              <div className="profile-identity__name profile-name-editor">
+                <span aria-hidden="true">{displayName}</span>
+                <input aria-label="Display name" autoComplete="name" autoFocus readOnly={busy}
+                  value={nameDraft} onChange={(event) => setNameDraft(event.target.value)}
+                  onKeyDown={editNameOnKey} />
+              </div>
             )}
             <p className="profile-identity__email" title={account.email}>{account.email}</p>
           </div>
