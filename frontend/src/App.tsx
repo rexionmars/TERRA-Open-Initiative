@@ -18,8 +18,6 @@ import climateRiskMark from "./assets/terra-clima-risk.png";
 import illegalMiningMark from "./assets/terra-illegal-mining.png";
 import ProfilePage from "./ProfilePage";
 import {
-  ApplicationsIcon,
-  CheckIcon,
   CloseIcon,
   DeleteIcon,
   FolderIcon,
@@ -27,7 +25,6 @@ import {
   RefreshIcon,
   ReleaseIcon,
   RepositoryIcon,
-  ResearchIcon,
   SaveIcon,
   SignInIcon,
   SignOutIcon,
@@ -588,7 +585,7 @@ function App() {
             )}
 
             <h2 className="section-title section-title--icon" id="applications-title">
-              <ApplicationsIcon /> Applications
+               Applications
             </h2>
 
             {loading && !state ? (
@@ -688,7 +685,7 @@ function App() {
 
             <section className="research-section" aria-labelledby="research-title">
               <h2 className="section-title section-title--icon" id="research-title">
-                <ResearchIcon /> Research
+                Research
               </h2>
               <div className="research-list">
                 {researchPrograms.map((program) => (

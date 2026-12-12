@@ -21,20 +21,6 @@ function icon(body: ReactNode) {
   };
 }
 
-export const ApplicationsIcon = icon(
-  <>
-    <rect x="1.5" y="2.5" width="13.0" height="11.0" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M8 5 L11 10.75 H5 Z" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-  </>,
-);
-
-export const ResearchIcon = icon(
-  <>
-    <path d="M1.5 12.5 V3.5 Q1.5 2.5 2.5 2.5 H5.75 L7.25 4 H13.5 Q14.5 4 14.5 5 V12.5 Q14.5 13.5 13.5 13.5 H2.5 Q1.5 13.5 1.5 12.5 Z" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M4 11 L6.5 8.25 L8.75 9.75 L12 6.5" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-  </>,
-);
-
 export const OpenIcon = icon(
   <>
     <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
