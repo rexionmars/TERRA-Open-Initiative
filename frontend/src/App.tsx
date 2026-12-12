@@ -517,8 +517,7 @@ function App() {
             <div className="topbar__title">
               <h1>TERRA Open Initiative</h1>
               <p className="topbar__description">
-                An independent, nongovernmental initiative dedicated to the development
-                of scientific research and tools for Earth Observation and Remote Sensing.
+                An independent, nongovernmental initiative dedicated to the development of scientific research and tools for Earth Observation and Remote Sensing, with applications addressing challenges associated with the United Nations Sustainable Development Goals (SDGs).
               </p>
             </div>
           </div>

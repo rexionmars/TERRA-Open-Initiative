@@ -1,6 +1,6 @@
 <p align="center">
   <img src="docs/img/marks/terra-open-initiative.png" alt="TERRA Open Initiative logo" width="220"><br>
-  An independent, nongovernmental initiative dedicated to the development of scientific research and tools for Earth Observation and Remote Sensing.
+  An independent, nongovernmental initiative dedicated to the development of scientific research and tools for Earth Observation and Remote Sensing, with applications addressing challenges associated with the United Nations Sustainable Development Goals (SDGs).
 </p>
 
 # TERRA Launcher
