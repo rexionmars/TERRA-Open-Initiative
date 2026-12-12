@@ -9,21 +9,22 @@ import {
 } from "../wailsjs/go/main/App";
 import type { main } from "../wailsjs/go/models";
 import {
-  BadgeIcon,
   CameraIcon,
-  CheckIcon,
   CloseIcon,
   DeleteIcon,
-  EditIcon,
   ImageIcon,
+  PlusIcon,
   RefreshIcon,
+  SaveIcon,
   SignInIcon,
+  UploadIcon,
   UserIcon,
   UserPlusIcon,
 } from "./TerraIcons";
 import ActivityCalendar from "./ActivityCalendar";
 import { EarthdataTokenCard } from "./EarthdataTokenCard";
-import defaultCover from "./assets/profile-cerrado.webp";
+import { BrowserOpenURL } from "../wailsjs/runtime/runtime";
+import { SCENES } from "./profileCoverScenes";
 
 type AccountInfo = main.AccountInfo;
 type AccountAction = () => Promise<AccountInfo>;
@@ -31,9 +32,9 @@ type RunAccountAction = (action: AccountAction) => Promise<void>;
 
 const rasterFormats = "image/png,image/jpeg,image/webp,image/gif";
 const pictures = [
-  { kind: "photo", label: "Profile photo", field: "avatarUri", accept: rasterFormats, maxBytes: 2_500_000, icon: CameraIcon },
-  { kind: "cover", label: "Cover image", field: "coverUri", accept: rasterFormats, maxBytes: 4_000_000, icon: ImageIcon },
-  { kind: "badge", label: "Institution badge", field: "badgeUri", accept: rasterFormats + ",image/svg+xml", maxBytes: 2_000_000, icon: BadgeIcon },
+  { kind: "photo", label: "Profile photo", field: "avatarUri", accept: rasterFormats, maxBytes: 2_500_000 },
+  { kind: "cover", label: "Cover image", field: "coverUri", accept: rasterFormats, maxBytes: 4_000_000 },
+  { kind: "badge", label: "Institution badge", field: "badgeUri", accept: rasterFormats + ",image/svg+xml", maxBytes: 2_000_000 },
 ] as const;
 
 type Picture = (typeof pictures)[number];
@@ -202,17 +203,163 @@ function AuthForm({ busy, feedback, perform }: FormState) {
   );
 }
 
-function ProfileBanner({ account, busy, feedback, perform }: FormState & { account: AccountInfo }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null);
-  const [nameDraft, setNameDraft] = useState<string | null>(null);
-  const nameButton = useRef<HTMLButtonElement>(null);
-  const banner = useRef<HTMLButtonElement>(null);
+const UPLOADED_COVER = "upload";
+const DEFAULT_COVER = SCENES[SCENES.length - 1];
+
+function readCoverChoice(accountId: string): string | null {
+  try {
+    return localStorage.getItem(`profile-cover:${accountId}`);
+  } catch {
+    return null;
+  }
+}
+
+function CoverMenu({ current, hasUpload, busy, onChoose, onUpload, onRemove }: {
+  current: string;
+  hasUpload: boolean;
+  busy: boolean;
+  onChoose: (choice: string) => void;
+  onUpload: () => void;
+  onRemove: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const anchor = trigger.current;
+    const panel = menu.current;
+    if (!anchor || !panel) return;
+
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      const edge = 6;
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      const below = rect.bottom + 3;
+      const above = rect.top - height - 3;
+      const top = below + height > window.innerHeight - edge && above >= edge ? above : below;
+      panel.style.left = `${Math.max(edge, Math.min(rect.right - width, window.innerWidth - width - edge))}px`;
+      panel.style.top = `${Math.max(edge, Math.min(top, window.innerHeight - height - edge))}px`;
+    };
+
+    position();
+    panel.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    return () => {
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+    };
+  }, [open, hasUpload]);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node &&
+          !trigger.current?.contains(event.target) && !menu.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("pointerdown", dismiss, true);
+    return () => window.removeEventListener("pointerdown", dismiss, true);
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    event.stopPropagation();
+    if (event.key === "Escape" || event.key === "Tab") {
+      if (event.key === "Escape") event.preventDefault();
+      close();
+      return;
+    }
+    if (!["Home", "End", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)'));
+    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+    const step = event.key === "ArrowUp" ? -1 : 1;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+      : (currentIndex + step + items.length) % items.length;
+    event.preventDefault();
+    items[next]?.focus();
+  }
+
+  const choices = [
+    ...(hasUpload ? [{ id: UPLOADED_COVER, place: "Your picture" }] : []),
+    ...SCENES,
+  ];
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        className="profile-banner__cover-button profile-banner__chip"
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-disabled={busy || undefined}
+        onClick={() => { if (!busy) setOpen(!open); }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && !busy) {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        <ImageIcon /> Change cover
+      </button>
+      {open && createPortal(
+        <div ref={menu} id={menuId} className="profile-cover-menu" role="menu" aria-label="Cover"
+          onKeyDown={navigate}>
+          <div role="group" aria-label="Cover choices">
+            <p className="profile-cover-menu__label" aria-hidden="true">Cover</p>
+            {choices.map(({ id, place }) => (
+              <button key={id} type="button" role="menuitemradio" aria-checked={current === id}
+                tabIndex={-1} onClick={() => { close(); onChoose(id); }}>
+                <span className="profile-cover-menu__mark" aria-hidden="true" />
+                {place}
+              </button>
+            ))}
+          </div>
+          <div className="profile-cover-menu__rule" role="separator" />
+          <button type="button" role="menuitem" tabIndex={-1} disabled={busy}
+            onClick={() => { close(); onUpload(); }}>
+            <UploadIcon /> {hasUpload ? "Replace your picture…" : "Upload a picture…"}
+          </button>
+          {hasUpload && (
+            <button type="button" role="menuitem" tabIndex={-1} disabled={busy}
+              onClick={() => { close(); onRemove(); }}>
+              <DeleteIcon /> Remove your picture
+            </button>
+          )}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+function RemovePicture({ label, busy, onClick }: { label: string; busy: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="profile-picture__remove" aria-label={label} title={label}
+      disabled={busy} onClick={onClick}>
+      <CloseIcon />
+    </button>
+  );
+}
+
+function ProfileBanner({ account, busy, feedback, perform }: FormState & { account: AccountInfo }) {
+  const [coverChoice, setCoverChoice] = useState(() => readCoverChoice(account.id));
   const identity = useRef<HTMLDivElement>(null);
   const inputs = useRef<Partial<Record<Picture["kind"], HTMLInputElement>>>({});
-  const menuId = useId();
   const [tab, setTab] = useState<{ d: string; total: number; height: number; width: number; rise: number } | null>(null);
+  const titleId = useId();
 
   useLayoutEffect(() => {
     const element = identity.current;
@@ -232,129 +379,38 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
     return () => observer.disconnect();
   }, []);
 
-  useLayoutEffect(() => {
-    if (!menuOpen) return;
-    const position = () => {
-      const panel = menu.current;
-      if (!panel) return;
-      const edge = 6;
-      const width = panel.offsetWidth;
-      const height = panel.offsetHeight;
-      let left: number;
-      let top: number;
-      if (menuPoint) {
-        // A context menu opens at the pointer, not at a fixed corner of the
-        // banner, then stays inside the window.
-        left = menuPoint.x;
-        top = menuPoint.y;
-      } else {
-        // Keyboard opening has no pointer; it hangs from the banner's corner.
-        const anchor = banner.current?.getBoundingClientRect();
-        if (!anchor) return;
-        left = anchor.right - width - 12;
-        top = anchor.bottom + 3;
-        const above = anchor.top - height - 3;
-        if (top + height > window.innerHeight - edge && above >= edge) top = above;
-      }
-      panel.style.left = `${Math.min(Math.max(edge, left), window.innerWidth - width - edge)}px`;
-      panel.style.top = `${Math.max(edge, Math.min(top, window.innerHeight - height - edge))}px`;
-    };
-    position();
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
-    window.addEventListener("resize", position);
-    window.addEventListener("scroll", position, true);
-    return () => {
-      window.removeEventListener("resize", position);
-      window.removeEventListener("scroll", position, true);
-    };
-  }, [menuOpen, menuPoint]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !banner.current?.contains(event.target) && !menu.current?.contains(event.target)) {
-        setMenuOpen(false);
-        setMenuPoint(null);
-      }
-    };
-    window.addEventListener("pointerdown", dismiss, true);
-    return () => window.removeEventListener("pointerdown", dismiss, true);
-  }, [menuOpen]);
-
-  function openMenu(point: { x: number; y: number } | null) {
-    if (busy) return;
-    setMenuPoint(point);
-    setMenuOpen(true);
-  }
-
-  function closeMenu(restoreFocus: boolean) {
-    setMenuOpen(false);
-    setMenuPoint(null);
-    if (restoreFocus) banner.current?.focus({ preventScroll: true });
-  }
-
-  function closeNameEditor() {
-    setNameDraft(null);
-    requestAnimationFrame(() => nameButton.current?.focus({ preventScroll: true }));
-  }
-
-  async function saveName(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = nameDraft?.trim();
-    if (!name || busy) return;
-    if (name === account.displayName || await perform("details", () => SetDisplayName(account.id, name), "Display name saved.")) {
-      closeNameEditor();
+  function chooseCover(choice: string) {
+    setCoverChoice(choice);
+    try {
+      localStorage.setItem(`profile-cover:${account.id}`, choice);
+    } catch {
+      // The selection remains in effect while the profile is open.
     }
   }
 
-  function navigateMenu(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape" || event.key === "Tab") {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      closeMenu(true);
-      return;
-    }
-    if (!["Home", "End", "ArrowUp", "ArrowDown"].includes(event.key)) return;
-    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
-    const current = items.indexOf(document.activeElement as HTMLButtonElement);
-    const step = event.key === "ArrowDown" ? 1 : -1;
-    const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (current + step + items.length) % items.length;
-    event.preventDefault();
-    items[next]?.focus({ preventScroll: true });
+  function pickPicture(kind: Picture["kind"]) {
+    inputs.current[kind]?.click();
   }
+
+  function removePicture(kind: Picture["kind"], label: string) {
+    void perform("pictures", () => SetProfilePicture(account.id, kind, ""), `${label} removed.`);
+  }
+
+  const selectedScene = SCENES.find(({ id }) => id === coverChoice);
+  const ownCover = selectedScene ? "" : account.coverUri;
+  const scene = ownCover ? null : selectedScene ?? DEFAULT_COVER;
 
   return (
-    <section className="profile-identity" aria-label="TERRA account">
+    <section className="profile-identity" aria-labelledby={titleId}>
       <div className="profile-banner">
-        <button
-          ref={banner}
-          className="profile-banner__trigger"
-          type="button"
-          aria-label="Edit profile images"
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          aria-controls={menuOpen ? menuId : undefined}
-          aria-disabled={busy || undefined}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            openMenu({ x: event.clientX, y: event.clientY });
-          }}
-          onKeyDown={(event) => {
-            if (busy) return;
-            if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              openMenu(null);
-            }
-          }}
-        >
-          <img src={account.coverUri || defaultCover} alt="" draggable={false} />
-        </button>
-        {!account.coverUri && (
-          <span className="profile-banner__credit" title="Serra de Caldas, Goiás · Landsat 9 · NASA and USGS">
-            Serra de Caldas · NASA / USGS
-          </span>
+        <img className="profile-banner__image" src={scene?.image ?? ownCover} alt="" draggable={false}
+          decoding="async" style={{ objectPosition: scene?.focus }} />
+        {scene && (
+          <button className="profile-banner__credit profile-banner__chip" type="button"
+            title={`${scene.place}: ${scene.subject}. Open the source`}
+            onClick={() => BrowserOpenURL(scene.source)}>
+            <strong>{scene.place}</strong> · {scene.credit}
+          </button>
         )}
         {tab && (
           <svg className="profile-banner__tab" width={tab.total} height={tab.height}
@@ -363,60 +419,55 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
           </svg>
         )}
         <div ref={identity} className="profile-identity__body">
-          <div className="profile-identity__avatar" aria-hidden="true">
-            <AccountAvatar account={account} />
+          <div className="profile-picture profile-picture--avatar">
+            <button className="profile-identity__avatar" type="button" aria-label="Change profile photo"
+              title="Change profile photo" disabled={busy} onClick={() => pickPicture("photo")}>
+              <span className="profile-picture__portrait" aria-hidden="true"><AccountAvatar account={account} /></span>
+              <span className="profile-picture__overlay"><CameraIcon /></span>
+            </button>
+            {account.avatarUri && (
+              <RemovePicture label="Remove profile photo" busy={busy}
+                onClick={() => removePicture("photo", "Profile photo")} />
+            )}
           </div>
           <div className="profile-identity__details">
-            {account.badgeUri && <img className="profile-identity__badge" src={account.badgeUri} alt="Institution badge" />}
-            {nameDraft === null ? (
-              <h2 className="profile-identity__name">
-                <button
-                  ref={nameButton}
-                  className="profile-name"
-                  type="button"
-                  disabled={busy}
-                  title="Edit display name"
-                  onClick={() => setNameDraft(account.displayName)}
-                >
-                  <span>{account.displayName || "TERRA user"}</span>
-                  <EditIcon />
+            {account.badgeUri ? (
+              <div className="profile-picture profile-picture--badge">
+                <button className="profile-identity__badge" type="button" aria-label="Change institution badge"
+                  title="Change institution badge" disabled={busy} onClick={() => pickPicture("badge")}>
+                  <img src={account.badgeUri} alt="" draggable={false} />
+                  <span className="profile-picture__overlay"><UploadIcon /></span>
                 </button>
-              </h2>
+                <RemovePicture label="Remove institution badge" busy={busy}
+                  onClick={() => removePicture("badge", "Institution badge")} />
+              </div>
             ) : (
-              <form className="profile-name-editor" onSubmit={saveName} onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (!busy) closeNameEditor();
-                }
-              }}>
-                <input
-                  aria-label="Display name"
-                  autoFocus
-                  value={nameDraft}
-                  disabled={busy}
-                  required
-                  onChange={(event) => setNameDraft(event.target.value)}
-                />
-                <button type="submit" className="toolbar-icon" title="Save name" aria-label="Save name"
-                  disabled={busy || !nameDraft.trim()}>
-                  <CheckIcon />
+              <div className="profile-identity__eyebrow">
+                <span>Profile</span>
+                <button className="profile-identity__add-badge" type="button"
+                  aria-label="Add institution badge" disabled={busy} onClick={() => pickPicture("badge")}>
+                  <PlusIcon /> Institution badge
                 </button>
-                <button type="button" className="toolbar-icon" title="Cancel name edit" aria-label="Cancel name edit"
-                  disabled={busy} onClick={closeNameEditor}>
-                  <CloseIcon />
-                </button>
-              </form>
+              </div>
             )}
-            <p>{account.email}</p>
+            <h2 id={titleId} className="profile-identity__name" title={account.displayName}>
+              {account.displayName || "TERRA user"}
+            </h2>
+            <p className="profile-identity__email" title={account.email}>{account.email}</p>
           </div>
         </div>
+        <CoverMenu
+          current={scene?.id ?? UPLOADED_COVER}
+          hasUpload={Boolean(account.coverUri)}
+          busy={busy}
+          onChoose={chooseCover}
+          onUpload={() => pickPicture("cover")}
+          onRemove={() => removePicture("cover", "Cover image")}
+        />
       </div>
       <div className="profile-banner__status">
         <FeedbackMessage feedback={feedback} area="pictures" />
-        <FeedbackMessage feedback={feedback} area="details" />
       </div>
-
       {pictures.map((picture) => (
         <input
           key={picture.kind}
@@ -425,62 +476,50 @@ function ProfileBanner({ account, busy, feedback, perform }: FormState & { accou
           accept={picture.accept}
           aria-label={picture.label}
           hidden
-          onChange={(event) => {
+          onChange={async (event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
-            if (file) {
-              void perform("pictures", async () => SetProfilePicture(account.id, picture.kind, await imageData(file, picture)),
-                `${picture.label} updated.`);
-            }
+            if (!file) return;
+            const saved = await perform("pictures",
+              async () => SetProfilePicture(account.id, picture.kind, await imageData(file, picture)),
+              `${picture.label} updated.`);
+            if (saved && picture.kind === "cover") chooseCover(UPLOADED_COVER);
           }}
         />
       ))}
+    </section>
+  );
+}
 
-      {menuOpen && createPortal(
-        <div ref={menu} id={menuId} className="profile-image-menu" role="menu" aria-label="Profile images"
-          onKeyDown={navigateMenu} onBlur={(event) => {
-            if (event.relatedTarget !== banner.current && !event.currentTarget.contains(event.relatedTarget)) {
-              setMenuOpen(false);
-              setMenuPoint(null);
-            }
-          }}>
-          {pictures.map((picture) => {
-            const hasPicture = Boolean(account[picture.field]);
-            const label = picture.label.toLowerCase();
-            const PictureIcon = picture.icon;
-            return (
-              <div key={picture.kind} className="profile-image-menu__group" role="group" aria-label={picture.label}>
-                <button
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  onClick={() => {
-                    closeMenu(true);
-                    inputs.current[picture.kind]?.click();
-                  }}
-                >
-                  <PictureIcon /> {hasPicture ? "Change" : "Add"} {label}…
-                </button>
-                {hasPicture && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={-1}
-                    onClick={() => {
-                      closeMenu(true);
-                      void perform("pictures", () => SetProfilePicture(account.id, picture.kind, ""),
-                        `${picture.label} removed.`);
-                    }}
-                  >
-                    <DeleteIcon /> Remove {label}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>,
-        document.body,
-      )}
+function ProfileDetails({ account, busy, feedback, perform }: FormState & { account: AccountInfo }) {
+  const [name, setName] = useState(account.displayName);
+  const canSave = Boolean(name.trim()) && name.trim() !== account.displayName && !busy;
+  const nameId = useId();
+
+  useEffect(() => setName(account.displayName), [account.displayName]);
+
+  function saveName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (canSave) void perform("details", () => SetDisplayName(account.id, name.trim()), "Display name saved.");
+  }
+
+  return (
+    <section className="profile-details" aria-labelledby="profile-details-title">
+      <h3 id="profile-details-title">Identity</h3>
+      <form onSubmit={saveName}>
+        <div className="profile-details__row">
+          <div>
+            <label htmlFor={nameId}>Display name</label>
+            <p id={`${nameId}-hint`}>Shown in the profile and sidebar of both TERRA applications.</p>
+          </div>
+          <div className="profile-details__controls">
+            <input id={nameId} aria-describedby={`${nameId}-hint`} value={name} autoComplete="name"
+              disabled={busy} onChange={(event) => setName(event.target.value)} required />
+            <button className="button button--primary" type="submit" disabled={!canSave}><SaveIcon /> Save</button>
+          </div>
+        </div>
+        <FeedbackMessage feedback={feedback} area="details" />
+      </form>
     </section>
   );
 }
@@ -520,6 +559,7 @@ export default function ProfilePage({
       ) : account.signedIn ? (
         <div key={account.id}>
           <ProfileBanner {...{ account, busy, feedback, perform }} />
+          <ProfileDetails {...{ account, busy, feedback, perform }} />
           <ActivityCalendar accountId={account.id} appNames={appNames} />
           <EarthdataTokenCard accountId={account.id} />
         </div>

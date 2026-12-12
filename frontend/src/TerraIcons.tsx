@@ -96,16 +96,13 @@ export const ImageIcon = icon(
   </>,
 );
 
-export const BadgeIcon = icon(
-  <>
-    <path d="M8 .188l-2.473 5.01L0 6l4 3.898-.943 5.506L8 12.804l4.943 2.598L12 9.898 16 6l-5.527-.803zm0 2.261l1.809 3.662 4.043.588-2.926 2.852.69 4.025L8 11.676l-3.615 1.9.69-4.025-2.927-2.852 4.043-.588z" />
-  </>,
+export const PlusIcon = icon(
+  <path d="M3 8h10M8 3v10" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />,
 );
 
-export const EditIcon = icon(
-  <>
-    <path d="M 10.398438 2 L 5.2871094 7.1113281 L 2 10.398438 L 2 14 L 5.6015625 14 L 14 5.6015625 L 10.398438 2 z M 8.3496094 5.4902344 L 10.509766 7.6503906 L 7.3359375 10.826172 L 7.3359375 10.150391 L 6.3222656 10.171875 L 5.2871094 10.171875 L 5.2871094 9.1367188 L 5.2871094 8.5507812 L 6.7285156 7.1113281 L 8.3496094 5.4902344 z M 4.2734375 9.5644531 L 4.2734375 11.185547 L 5.3085938 11.185547 L 6.3007812 11.185547 L 6.3222656 11.837891 L 5.2421875 12.919922 L 3.8007812 12.919922 L 3.0800781 12.199219 L 3.0800781 10.757812 L 4.2734375 9.5644531 z" />
-  </>,
+export const UploadIcon = icon(
+  <path d="M8 10V2.5M4.5 6 8 2.5 11.5 6M3 10v3h10v-3" fill="none" stroke="currentColor"
+    strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />,
 );
 
 export const BackIcon = icon(
